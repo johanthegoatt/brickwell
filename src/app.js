@@ -71,6 +71,13 @@
     notes.push('<div class="note"><b>The mortar mix:</b> ' + r.mix + ' is sand to cement by volume. A general wall is fine at 1:5; a garden wall that takes the weather wants a stronger 1:4, a weaker block a softer 1:6. Keep the joints an even 10 mm.</div>');
     notes.push('<div class="note"><b>' + r.typeLabel.charAt(0).toUpperCase() + r.typeLabel.slice(1) + ':</b> ' + r.thickMm + ' mm thick. Bed each ' + (r.isBlock ? "block" : "brick") + ' on a full bed of mortar, stagger the joints course to course, and strike the joints before the mortar goes off so rain sheds off the face.</div>');
 
+    if (r.movement && r.movement.needed) {
+      var mv = r.movement;
+      notes.push('<div class="note warn"><b>Movement joints:</b> this wall is too long to run unbroken, so leave ' + mv.joints + ' vertical movement joint' + (mv.joints > 1 ? 's' : '') + ' (about ' + mv.jointMm + ' mm, filled with a flexible sealant) so it splits into panels of ' + mv.panelLenM + ' m. ' + mv.material.charAt(0).toUpperCase() + mv.material.slice(1) + ' moves about every ' + mv.spacingM + ' m, and the first joint wants to sit within about ' + mv.firstFromCornerM + ' m of a corner.</div>');
+    } else if (r.movement && r.movement.ratioOver) {
+      notes.push('<div class="note"><b>Long and low:</b> this panel is more than three times as long as it is tall, which can still want a movement joint even under the ' + r.movement.spacingM + ' m spacing. Worth a word with the designer.</div>');
+    }
+
     out.innerHTML =
       '<div class="headline"><div class="big"><span>' + r.units.toLocaleString() + '</span> ' + r.unitName + '</div>' +
       '<div class="sub">' + r.netM2 + ' m² · ' + r.typeLabel + '</div></div>' +
