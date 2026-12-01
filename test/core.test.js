@@ -139,3 +139,27 @@ test("plan carries the movement-joint advice", () => {
   assert.strictEqual(r.movement.joints, 2); // 25 m clay in three panels
   assert.strictEqual(r.movement.material, "clay brickwork");
 });
+
+test("wallTies spaces a cavity wall at about 2.5 ties per m2", () => {
+  const B = require("../src/core.js");
+  const t = B.wallTies(10, {});
+  assert.strictEqual(t.density, 2.5);
+  assert.strictEqual(t.hSpacingMm, 900);
+  assert.strictEqual(t.vSpacingMm, 450);
+  assert.strictEqual(t.baseTies, 25);   // 10 m2 x 2.5
+  assert.strictEqual(t.ties, 25);
+});
+
+test("wallTies adds extra ties up the opening reveals", () => {
+  const B = require("../src/core.js");
+  const t = B.wallTies(10, { revealM: 4.2 }); // a 2.1 m door, both reveals
+  assert.strictEqual(t.revealTies, 14);  // 4200 mm / 300
+  assert.strictEqual(t.ties, 39);        // 25 + 14
+});
+
+test("plan carries the tie count and the cavity flag", () => {
+  const B = require("../src/core.js");
+  const r = B.plan({ length: "5", height: "2.4", unit: "m", type: "half", cavity: "1" });
+  assert.strictEqual(r.cavity, true);
+  assert.ok(r.ties && r.ties.ties === Math.ceil(r.grossM2 * 2.5));
+});
