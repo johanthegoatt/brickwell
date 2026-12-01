@@ -107,3 +107,35 @@ test("plan: an unknown type falls back to half-brick", () => {
   const r = B.plan({ length: 5, height: 2.4, unit: "m", type: "nonsense" });
   assert.strictEqual(r.type, "half");
 });
+
+test("movementJoints: clay goes 12 m, block 6 m between joints", () => {
+  const B = require("../src/core.js");
+  const clay = B.movementJoints(13000, 2400, "half");
+  assert.strictEqual(clay.spacingM, 12);
+  assert.strictEqual(clay.jointMm, 15);
+  assert.strictEqual(clay.joints, 1);      // 13 m in two panels
+  assert.strictEqual(clay.needed, true);
+  const block = B.movementJoints(13000, 2400, "block");
+  assert.strictEqual(block.spacingM, 6);
+  assert.strictEqual(block.joints, 2);     // 13 m in three 6 m panels
+  const short = B.movementJoints(10000, 2400, "half");
+  assert.strictEqual(short.joints, 0);     // under 12 m, no joint
+  assert.strictEqual(short.needed, false);
+});
+
+test("movementJoints flags a panel more than three times as long as tall", () => {
+  const B = require("../src/core.js");
+  const squat = B.movementJoints(10000, 1500, "half"); // 10 m x 1.5 m, no joint
+  assert.strictEqual(squat.joints, 0);
+  assert.strictEqual(squat.ratioOver, true);
+  const ok = B.movementJoints(6000, 2400, "half");
+  assert.strictEqual(ok.ratioOver, false);
+});
+
+test("plan carries the movement-joint advice", () => {
+  const B = require("../src/core.js");
+  const r = B.plan({ length: "25", height: "2.4", unit: "m", type: "half" });
+  assert.ok(r.movement);
+  assert.strictEqual(r.movement.joints, 2); // 25 m clay in three panels
+  assert.strictEqual(r.movement.material, "clay brickwork");
+});
