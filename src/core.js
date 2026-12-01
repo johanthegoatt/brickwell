@@ -58,6 +58,42 @@
   // one for weaker blocks; 1:5 is a sensible general bricklaying default.
   var MIX = { "1:4": 4, "1:5": 5, "1:6": 6 };
 
+  // Movement joints. A long wall can't be one unbroken run: clay brick slowly
+  // expands and concrete block slowly shrinks, so a vertical joint is left at
+  // intervals to take the movement without cracking. Clay brickwork goes about
+  // 12 m between joints (a ~15 mm joint); concrete blockwork about 6 m (~10 mm).
+  // The first joint should sit near a corner, and a panel between joints
+  // shouldn't be much more than three times as long as it is tall. Figures from
+  // NHBC Standards 6.1 / LABC Warranty guidance (PD 6697 for the exact design).
+  var MOVEMENT = {
+    half:  { spacingMm: 12000, jointMm: 15, material: "clay brickwork" },
+    one:   { spacingMm: 12000, jointMm: 15, material: "clay brickwork" },
+    block: { spacingMm: 6000,  jointMm: 10, material: "concrete blockwork" }
+  };
+
+  // Vertical movement joints a wall of this length and type needs: the run
+  // split into panels no longer than the spacing needs ceil(length/spacing) - 1
+  // joints between them. Also reports the panel length that leaves and whether
+  // it breaks the 3:1 length-to-height guide.
+  function movementJoints(lengthMm, heightMm, type) {
+    var m = MOVEMENT[type] || MOVEMENT.half;
+    var joints = Math.max(0, Math.ceil(lengthMm / m.spacingMm - 1e-9) - 1);
+    var panels = joints + 1;
+    var panelLenMm = lengthMm / panels;
+    var ratioOver = heightMm > 0 && panelLenMm / heightMm > 3;
+    return {
+      material: m.material,
+      spacingMm: m.spacingMm,
+      spacingM: m.spacingMm / 1000,
+      jointMm: m.jointMm,
+      joints: joints,
+      needed: joints > 0,
+      panelLenM: round1(panelLenMm / 1000),
+      firstFromCornerM: round1(m.spacingMm / 2 / 1000),
+      ratioOver: ratioOver
+    };
+  }
+
   // Damp sand bulks up and has voids, so a batch of wet mortar needs a bit
   // more loose sand than its own volume. Densities are the usual merchant
   // figures (building sand ~1.6 t/m3, cement powder ~1.44 t/m3).
@@ -142,6 +178,7 @@
       courses: courses(H, type),
       courseMm: u.courseMm,
       jointMm: JOINT_MM,
+      movement: movementJoints(L, H, type),
       mortarM3: mortarM3,
       mix: mats.mix,
       sandT: mats.sandT,
@@ -156,9 +193,11 @@
     toMm: toMm,
     materials: materials,
     courses: courses,
+    movementJoints: movementJoints,
     plan: plan,
     UNIT: UNIT,
     MIX: MIX,
+    MOVEMENT: MOVEMENT,
     JOINT_MM: JOINT_MM
   };
 });
