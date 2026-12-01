@@ -5,14 +5,17 @@
   "use strict";
   var B = window.Brickwell;
   var $ = function (id) { return document.getElementById(id); };
-  var ids = ["length", "height", "unit", "type", "openingsM2", "waste", "mix"];
+  var ids = ["length", "height", "unit", "type", "openingsM2", "waste", "mix", "cavity"];
   var el = {};
   ids.forEach(function (id) { el[id] = $(id); });
   var out = $("out");
 
   function readState() {
     var s = {};
-    ids.forEach(function (id) { s[id] = el[id].value; });
+    ids.forEach(function (id) {
+      if (!el[id]) { s[id] = ""; return; }
+      s[id] = el[id].type === "checkbox" ? (el[id].checked ? "1" : "") : el[id].value;
+    });
     return s;
   }
 
@@ -78,6 +81,10 @@
       notes.push('<div class="note"><b>Long and low:</b> this panel is more than three times as long as it is tall, which can still want a movement joint even under the ' + r.movement.spacingM + ' m spacing. Worth a word with the designer.</div>');
     }
 
+    if (r.cavity && r.ties) {
+      notes.push('<div class="note"><b>Wall ties:</b> a cavity wall needs the two leaves pinned together, about <b>' + r.ties.ties + '</b> ties at ' + r.ties.hSpacingMm + ' mm across by ' + r.ties.vSpacingMm + ' mm up (' + r.ties.density + ' per m²). Put extra ties up both sides of every opening at ' + r.ties.revealSpacingMm + ' mm centres. This count is for one leaf of the wall shown.</div>');
+    }
+
     out.innerHTML =
       '<div class="headline"><div class="big"><span>' + r.units.toLocaleString() + '</span> ' + r.unitName + '</div>' +
       '<div class="sub">' + r.netM2 + ' m² · ' + r.typeLabel + '</div></div>' +
@@ -95,7 +102,7 @@
     var s = readState();
     var r = B.plan({
       length: s.length, height: s.height, unit: s.unit,
-      type: s.type, openingsM2: s.openingsM2, waste: s.waste, mix: s.mix
+      type: s.type, openingsM2: s.openingsM2, waste: s.waste, mix: s.mix, cavity: s.cavity
     });
     render(r, s);
     syncUrl(s);
@@ -113,7 +120,10 @@
     if (!location.hash) return;
     location.hash.slice(1).split("&").forEach(function (pair) {
       var kv = pair.split("="); var k = kv[0];
-      if (el[k]) el[k].value = decodeURIComponent(kv[1] || "");
+      if (!el[k]) return;
+      var v = decodeURIComponent(kv[1] || "");
+      if (el[k].type === "checkbox") el[k].checked = v === "1";
+      else el[k].value = v;
     });
   }
 
