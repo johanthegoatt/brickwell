@@ -71,6 +71,35 @@
     block: { spacingMm: 6000,  jointMm: 10, material: "concrete blockwork" }
   };
 
+  // Wall ties. A modern external wall is usually two leaves with a cavity
+  // between them, and the two leaves are pinned together with wall ties so they
+  // act as one. The standard spacing is 900 mm across by 450 mm up, which works
+  // out at about 2.5 ties per square metre; extra ties go in at 300 mm vertical
+  // centres within 225 mm of every opening reveal and movement joint. Figures
+  // from NHBC Standards 6.1 / PD 6697 for a cavity up to 100 mm.
+  var TIE_DENSITY = 2.5;     // ties per m2 at 900 x 450 mm
+  var TIE_REVEAL_MM = 300;   // vertical spacing of the extra ties at a reveal
+
+  function wallTies(areaM2, opts) {
+    opts = opts || {};
+    var density = opts.density > 0 ? opts.density : TIE_DENSITY;
+    var base = Math.max(0, Math.ceil(areaM2 * density - 1e-9));
+    // Extra ties at the opening reveals: both sides of each opening, up its
+    // height at 300 mm centres. Given the total reveal height to tie (metres).
+    var revealM = opts.revealM > 0 ? opts.revealM : 0;
+    var revealTies = revealM > 0 ? Math.ceil((revealM * 1000) / TIE_REVEAL_MM - 1e-9) : 0;
+    var total = base + revealTies;
+    return {
+      density: density,
+      hSpacingMm: 900,
+      vSpacingMm: 450,
+      baseTies: base,
+      revealTies: revealTies,
+      ties: total,
+      revealSpacingMm: TIE_REVEAL_MM
+    };
+  }
+
   // Vertical movement joints a wall of this length and type needs: the run
   // split into panels no longer than the spacing needs ceil(length/spacing) - 1
   // joints between them. Also reports the panel length that leaves and whether
@@ -179,6 +208,8 @@
       courseMm: u.courseMm,
       jointMm: JOINT_MM,
       movement: movementJoints(L, H, type),
+      cavity: (input.cavity === true || input.cavity === "1" || input.cavity === "on"),
+      ties: wallTies(grossM2, {}),
       mortarM3: mortarM3,
       mix: mats.mix,
       sandT: mats.sandT,
@@ -194,6 +225,7 @@
     materials: materials,
     courses: courses,
     movementJoints: movementJoints,
+    wallTies: wallTies,
     plan: plan,
     UNIT: UNIT,
     MIX: MIX,
