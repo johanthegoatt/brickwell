@@ -163,3 +163,23 @@ test("plan carries the tie count and the cavity flag", () => {
   assert.strictEqual(r.cavity, true);
   assert.ok(r.ties && r.ties.ties === Math.ceil(r.grossM2 * 2.5));
 });
+
+test("weep holes sit at 450 mm centres with a base DPC the wall length", () => {
+  const w = B.weepHoles(5000);
+  assert.strictEqual(w.spacingMm, 450);
+  assert.strictEqual(w.baseWeeps, 12);   // ceil(5000 / 450)
+  assert.strictEqual(w.dpcLengthM, 5);
+});
+
+test("a wider weep spacing means fewer weeps", () => {
+  const w = B.weepHoles(5000, 900);
+  assert.strictEqual(w.baseWeeps, 6);    // ceil(5000 / 900)
+  assert.ok(w.baseWeeps < B.weepHoles(5000).baseWeeps);
+});
+
+test("plan carries the weep holes and DPC through", () => {
+  const r = B.plan({ length: 5, height: 2.4, unit: "m", type: "half" });
+  assert.ok(r.weep && r.weep.ok);
+  assert.strictEqual(r.weep.baseWeeps, 12);
+  assert.strictEqual(r.weep.dpcLengthM, 5);
+});
