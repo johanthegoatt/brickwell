@@ -123,6 +123,28 @@
     };
   }
 
+  // Weep holes and the damp-proof course. A cavity wall lets some rain through
+  // the outer leaf and down the cavity, so there's a damp-proof course along the
+  // base, and open perp joints (weep holes) just above it to let that water
+  // drain back out instead of bridging across to the inner leaf. The same goes
+  // above every cavity tray over a door or window. Weeps go at about 450 mm
+  // centres (every other perp joint), the NHBC good-practice figure; the Regs
+  // allow up to 900 mm. The base DPC runs the length of the wall, one strip per
+  // leaf. (NHBC Standards / Approved Document C.)
+  var WEEP_SPACING_MM = 450;
+  function weepHoles(lengthMm, spacingMm) {
+    var L = Number(lengthMm);
+    if (!(L > 0)) return { ok: false };
+    var spacing = spacingMm > 0 ? spacingMm : WEEP_SPACING_MM;
+    var base = Math.max(2, Math.ceil(L / spacing - 1e-9));
+    return {
+      ok: true,
+      spacingMm: Math.round(spacing),
+      baseWeeps: base,
+      dpcLengthM: round2(L / 1000)
+    };
+  }
+
   // Damp sand bulks up and has voids, so a batch of wet mortar needs a bit
   // more loose sand than its own volume. Densities are the usual merchant
   // figures (building sand ~1.6 t/m3, cement powder ~1.44 t/m3).
@@ -210,6 +232,7 @@
       movement: movementJoints(L, H, type),
       cavity: (input.cavity === true || input.cavity === "1" || input.cavity === "on"),
       ties: wallTies(grossM2, {}),
+      weep: weepHoles(L, parseFloat(input.weepSpacingMm) > 0 ? parseFloat(input.weepSpacingMm) : 0),
       mortarM3: mortarM3,
       mix: mats.mix,
       sandT: mats.sandT,
@@ -226,6 +249,7 @@
     courses: courses,
     movementJoints: movementJoints,
     wallTies: wallTies,
+    weepHoles: weepHoles,
     plan: plan,
     UNIT: UNIT,
     MIX: MIX,
