@@ -83,6 +83,9 @@
 
     if (r.cavity && r.ties) {
       notes.push('<div class="note"><b>Wall ties:</b> a cavity wall needs the two leaves pinned together, about <b>' + r.ties.ties + '</b> ties at ' + r.ties.hSpacingMm + ' mm across by ' + r.ties.vSpacingMm + ' mm up (' + r.ties.density + ' per m²). Put extra ties up both sides of every opening at ' + r.ties.revealSpacingMm + ' mm centres. This count is for one leaf of the wall shown.</div>');
+      if (r.weep && r.weep.ok) {
+        notes.push('<div class="note"><b>Weep holes and DPC:</b> lay a damp-proof course along the base (about <b>' + r.weep.dpcLengthM + ' m</b> per leaf) and leave <b>' + r.weep.baseWeeps + '</b> weep holes just above it, an open perp joint every ' + r.weep.spacingMm + ' mm, so any rain in the cavity drains back out instead of crossing to the inner leaf. Do the same above the cavity tray over every door and window.</div>');
+      }
     }
 
     out.innerHTML =
