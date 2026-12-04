@@ -179,6 +179,45 @@
     return Math.max(1, Math.round(heightMm / u.courseMm));
   }
 
+  // The concrete strip footing the wall is built on. Approved Document A section
+  // 2E and NHBC guidance for a low masonry wall: the footing is at least twice
+  // the wall thickness wide and never less than 300 mm, and the concrete is at
+  // least 150 mm thick. The key unreinforced-concrete rule is that the footing
+  // must project no further each side than the concrete is thick, so a wide,
+  // thin strip is flagged. The trench depth down to firm ground is left to the
+  // site (deeper on clay, below any frost or tree roots), so this sizes the
+  // concrete, not how far down to dig. A 20 kg bag of ready-mixed concrete makes
+  // about 0.009 m3.
+  function footing(opts) {
+    opts = opts || {};
+    var unit = TO_MM[opts.unit] ? opts.unit : "m";
+    var L = toMm(opts.length, unit);
+    if (!(L > 0)) return { ok: false };
+    var thickMm = (UNIT[opts.type] ? UNIT[opts.type] : UNIT.half).thickMm;
+
+    var minWidthMm = Math.max(300, 2 * thickMm);
+    var widthMm = parseFloat(opts.footWidthMm) > 0 ? parseFloat(opts.footWidthMm) : minWidthMm;
+    var depthMm = parseFloat(opts.footDepthMm) > 0 ? parseFloat(opts.footDepthMm) : 150;
+    var projMm = (widthMm - thickMm) / 2;
+
+    var volM3 = (widthMm / 1000) * (depthMm / 1000) * (L / 1000);
+    var BAG_YIELD_M3 = 0.009;
+
+    return {
+      ok: true,
+      unit: unit,
+      wallThickMm: Math.round(thickMm),
+      widthMm: Math.round(widthMm),
+      depthMm: Math.round(depthMm),
+      minWidthMm: Math.round(minWidthMm),
+      narrow: widthMm < minWidthMm - 1e-9,
+      projectionMm: Math.round(projMm),
+      projectionOk: projMm <= depthMm + 1e-9,
+      concreteM3: round2(volM3),
+      bags20kg: Math.max(1, Math.ceil(volM3 / BAG_YIELD_M3 - 1e-9))
+    };
+  }
+
   // --------------------------------------------------------------- main
 
   // Everything arrives as strings from the form. Returns null when the wall
@@ -239,13 +278,15 @@
       sandKg: mats.sandKg,
       sandBulkBags: mats.sandBulkBags,
       cementBags: mats.cementBags,
-      cementKg: mats.cementKg
+      cementKg: mats.cementKg,
+      footing: footing(input)
     };
   }
 
   return {
     toMm: toMm,
     materials: materials,
+    footing: footing,
     courses: courses,
     movementJoints: movementJoints,
     wallTies: wallTies,
