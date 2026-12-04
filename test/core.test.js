@@ -183,3 +183,30 @@ test("plan carries the weep holes and DPC through", () => {
   assert.strictEqual(r.weep.baseWeeps, 12);
   assert.strictEqual(r.weep.dpcLengthM, 5);
 });
+
+// --- The concrete strip footing (Approved Document A 2E / NHBC) ---
+
+test("the footing is at least twice the wall thickness and never under 300mm", () => {
+  const half = B.footing({ length: 5, unit: "m", type: "half" }); // 102.5mm wall
+  assert.strictEqual(half.minWidthMm, 300);
+  assert.strictEqual(half.widthMm, 300);
+  const one = B.footing({ length: 5, unit: "m", type: "one" });   // 215mm wall
+  assert.strictEqual(one.minWidthMm, 430);
+});
+
+test("the footing concrete volume and bags come from width x depth x length", () => {
+  const f = B.footing({ length: 5, unit: "m", type: "half" }); // 0.3 x 0.15 x 5 = 0.225 m3
+  assert.strictEqual(f.concreteM3, 0.22); // 0.225 rounds to 0.22 at this precision
+  assert.strictEqual(f.bags20kg, 25); // ceil(0.225 / 0.009)
+});
+
+test("a footing wider than it is thick fails the projection rule", () => {
+  const ok = B.footing({ length: 5, unit: "m", type: "half", footWidthMm: 300, footDepthMm: 150 });
+  assert.strictEqual(ok.projectionOk, true);  // projection ~99mm <= 150mm
+  const bad = B.footing({ length: 5, unit: "m", type: "half", footWidthMm: 700, footDepthMm: 150 });
+  assert.strictEqual(bad.projectionOk, false); // projection ~299mm > 150mm
+});
+
+test("the footing waits for a wall length", () => {
+  assert.strictEqual(B.footing({ type: "half" }).ok, false);
+});
