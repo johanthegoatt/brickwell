@@ -62,6 +62,10 @@
       ["courses", r.courses, r.courseMm + " mm a course"],
       ["wall area", r.netM2 + " m²", r.openingsM2 > 0 ? "after " + r.openingsM2 + " m² of openings" : "the solid wall"]
     ];
+    if (r.footing && r.footing.ok) {
+      cards.push(["footing concrete", r.footing.concreteM3 + " m³",
+        "~" + r.footing.bags20kg + " bags, " + r.footing.widthMm + "×" + r.footing.depthMm + " mm strip"]);
+    }
 
     var cardHtml = cards.map(function (c) {
       return '<div class="card"><div class="n">' + esc(c[1]) + '</div><div class="k">' + esc(c[0]) + '</div><div class="x">' + esc(c[2]) + '</div></div>';
@@ -73,6 +77,19 @@
     notes.push('<div class="note good"><b>Order a few spare:</b> the count carries ' + r.wastePct + '% for cuts and breakages, but buy from one batch and keep a handful back. Shades drift between batches, and a later match is never quite right.</div>');
     notes.push('<div class="note"><b>The mortar mix:</b> ' + r.mix + ' is sand to cement by volume. A general wall is fine at 1:5; a garden wall that takes the weather wants a stronger 1:4, a weaker block a softer 1:6. Keep the joints an even 10 mm.</div>');
     notes.push('<div class="note"><b>' + r.typeLabel.charAt(0).toUpperCase() + r.typeLabel.slice(1) + ':</b> ' + r.thickMm + ' mm thick. Bed each ' + (r.isBlock ? "block" : "brick") + ' on a full bed of mortar, stagger the joints course to course, and strike the joints before the mortar goes off so rain sheds off the face.</div>');
+
+    if (r.footing && r.footing.ok) {
+      var ft = r.footing;
+      var warn = ft.projectionOk ? "" : " warn";
+      var txt = 'The wall sits on a concrete strip footing. For a ' + ft.wallThickMm +
+        ' mm wall that means at least ' + ft.minWidthMm + ' mm wide (twice the wall, never under 300 mm) and at least 150 mm of concrete, which is about <b>' +
+        ft.concreteM3 + ' m³</b> (~' + ft.bags20kg + ' bags of ready-mix) at ' + ft.widthMm + '×' + ft.depthMm + ' mm. ';
+      txt += ft.projectionOk
+        ? 'The footing sticks out ' + ft.projectionMm + ' mm each side of the wall, within the concrete thickness, so plain concrete carries it.'
+        : 'The footing sticks out ' + ft.projectionMm + ' mm each side, more than the ' + ft.depthMm + ' mm it is thick, so make it thicker (or narrower) to keep it as plain concrete.';
+      txt += ' Dig the trench down to firm ground, deeper on clay and below any frost or tree roots.';
+      notes.push('<div class="note' + warn + '"><b>The footing:</b> ' + txt + '</div>');
+    }
 
     if (r.movement && r.movement.needed) {
       var mv = r.movement;
